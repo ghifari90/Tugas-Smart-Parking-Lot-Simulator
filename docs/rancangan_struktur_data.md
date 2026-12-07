@@ -39,7 +39,7 @@ Validasi plat ada di `validasi_plat()`: spasi dibuang, huruf disamakan, lalu har
 Dulu kalau `previous()` dipencet di transaksi terlama, program diam saja. Sekarang ada `bisa_sebelumnya()` dan `bisa_berikutnya()`, jadi menu bisa bilang "Sudah berada di transaksi terlama/terbaru."
 
 ### 4. Queue antrean
-`WaitingQueue` pakai `QueueNode` dengan `head` dan `tail`, jadi enqueue/dequeue O(1). Isian antrean tuple `(plat, kategori)`. Ada `contains_plate()` biar plat yang udah nunggu ga masuk antrean dua kali. Pas ada slot kosong, yang depan diproses duluan; kalau dia belum dapat slot, yang belakang ga boleh nyalip.
+`WaitingQueue` pakai `QueueNode` dengan `head` dan `tail`, jadi enqueue/dequeue O(1). Isian antrean tuple `(plat, kategori)`. Ada `contains_plate()` biar plat yang udah nunggu ga masuk antrean dua kali. Ada satu antrean per kategori (`self.waiting` berupa dictionary `MOTOR` dan `MOBIL`). Pas ada slot kosong, yang depan diproses duluan; kalau dia belum dapat slot, yang belakang di antrean yang sama ga boleh nyalip. Antrean dipisah per kategori supaya mobil yang buntu ga nahan motor, dan pendatang baru ga bisa melompat: selama antrean kategori itu ada isinya, slot kategori itu pasti penuh, jadi pendatang baru ikut antre. BFS di graph juga pakai `WaitingQueue` ini, bukan `collections.deque`.
 
 ### 5. Stack audit/undo
 `AuditStack` pakai `StackNode` dengan pointer `top`. Tiap perubahan slot nendorong `SlotSnapshot` (aksi, kode slot, plat sebelum/sesudah, waktu).
@@ -47,6 +47,8 @@ Dulu kalau `previous()` dipencet di transaksi terlama, program diam saja. Sekara
 Undo sengaja dibatasi cuma buat snapshot `MASUK` yang ada di puncak. Begitu kendaraan keluar, tarif dihitung dan transaksi masuk riwayat — kalau di-undo, riwayatnya bakal rusak. Sesuai ketentuan: undo cuma buat perubahan yang belum memicu transaksi lanjutan.
 
 Urutan di `register_exit()` penting: slot dibebaskan dulu, antrean diproses, **baru** snapshot `KELUAR` di-push paling terakhir. Kalau snapshot `KELUAR` di-push sebelum antrean diproses, snapshot `MASUK` dari kendaraan antrean bisa naik ke puncak dan undo jadi salah mengizinkan pembatalan. Bug ini sudah ketutup skenario 17 di `tests/test_simulasi.py`.
+
+Dua aturan tambahan: undo ditolak kalau snapshot teratas berketerangan `Dari antrean` (kendaraan itu sudah keluar dari antrean, jadi kalau di-undo dia hilang dari sistem), dan setelah undo berhasil slot yang bebas langsung ditawarkan ke antrean (`process_waiting_queue()`). Keduanya ada di skenario 20 dan 21.
 
 ### 6. Graph jalur
 Adjacency list berisi vertex `MASUK, A, B, C, KELUAR`. Edge:
@@ -97,7 +99,8 @@ Ini bukan struktur data yang dinilai, cuma pembantu visualisasi supaya graph leb
 1. `kosong + terisi == total slot == 15`
 2. `jumlah slot terisi == len(active) == len(active_plates)`
 3. Total slot per zona sama dengan total Array List slot.
-4. Plat di `active_plates` ga boleh muncul dua kali di `WaitingQueue`.
+4. Plat di `active_plates` ga boleh muncul dua kali di `WaitingQueue`, dan satu plat cuma boleh ada di satu antrean.
+   Selama antrean sebuah kategori ada isinya, ga ada slot kosong untuk kategori itu.
 5. Kode slot di `active` selalu nunjuk ke slot yang penghuninya plat itu.
 6. Plat yang disimpan sudah lolos `validasi_plat()`.
 

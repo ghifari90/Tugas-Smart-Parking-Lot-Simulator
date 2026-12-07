@@ -95,10 +95,13 @@ def aksi_undo(service: ParkingService, laporan: ReportService) -> None:
     print("-" * 58)
     print("Catatan: undo hanya untuk perubahan MASUK terakhir yang belum")
     print("         memicu transaksi lanjutan (mis. proses keluar).")
+    print("         Kendaraan yang masuk dari antrean tidak bisa di-undo.")
     pilih = baca_pilihan("Batalkan perubahan terakhir? [y/N]: ", ["y", "Y", "n", "N"])
     if pilih in ("y", "Y"):
         hasil = service.undo_last_change()
         print(("[OK] " if hasil["ok"] else "[GAGAL] ") + hasil["pesan"])
+        for pesan in hasil.get("lanjutan", []):
+            print("  " + pesan)
     else:
         print("Undo dibatalkan.")
 

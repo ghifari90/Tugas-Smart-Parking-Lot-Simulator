@@ -32,6 +32,11 @@ Tes pakai `JamTetap` (clock buatan) supaya durasi, tarif, dan urutan antrean bis
 | 15 | Simulasi langkah tanpa animasi bisa dicetak | Lulus |
 | 16 | Animasi mobil keluar dari slot lalu lewat jalur | Lulus |
 | 17 | Undo ditolak setelah keluar memicu antrean otomatis | Lulus |
+| 18 | Tidak ada import `collections`/`queue`/`heapq`/`networkx` | Lulus |
+| 19 | FIFO per kategori: motor tidak diserobot saat mobil di depan buntu | Lulus |
+| 20 | Undo membebaskan slot dan langsung dilayani antrean | Lulus |
+| 21 | Undo ditolak untuk kendaraan yang masuk dari antrean | Lulus |
+| 22 | Jam sistem mundur saat keluar tidak membuat program crash | Lulus |
 
 ## Potongan hasil uji
 
@@ -134,12 +139,29 @@ PETUNJUK ARAH
   audit top: KELUAR
   undo     : Perubahan terakhir adalah KELUAR dan sudah memicu transaksi; undo tidak diizinkan.
 
+[18] Struktur data tidak memakai collections/queue/heapq bawaan
+  tidak ada import terlarang di mini_project
+
+[19] FIFO per kategori: motor tidak diserobot saat mobil di depan buntu
+  M009 menempati : A01
+  M010           : Slot MOTOR penuh. M010 masuk antrean MOTOR (posisi 1). Jalur dihitung setelah kendaraan mendapat slot.
+
+[20] Undo membebaskan slot dan langsung dilayani antrean
+  undo M008 : Undo berhasil: M008 dibatalkan, C03 kembali kosong.
+  lanjutan  : M009 berhasil menempati C03 (C/MOTOR). Jalur masuk: MASUK -> A -> C.
+
+[21] Undo ditolak untuk kendaraan yang masuk dari antrean
+  undo M009 : Perubahan terakhir berasal dari antrean; undo ditolak agar kendaraan tidak hilang.
+
+[22] Jam sistem mundur saat keluar tidak membuat program crash
+  keluar: B123 keluar dari A01. Durasi 0 menit, tarif Rp2.000. Jalur keluar: A -> C -> B -> KELUAR.
+
 ==========================================================
-SEMUA 18 SKENARIO LULUS
+SEMUA 23 SKENARIO LULUS
 ==========================================================
 ```
 
-Angka 18 itu 17 skenario assertion + 1 bagian contoh tampilan. `V123>>` muncul karena konsol pengujian memakai encoding cp1252, jadi emoji otomatis diganti `>>`. Di terminal UTF-8 akan tampil 🚗.
+Angka 23 itu 22 skenario assertion + 1 bagian contoh tampilan. `V123>>` muncul karena konsol pengujian memakai encoding cp1252, jadi emoji otomatis diganti `>>`. Di terminal UTF-8 akan tampil 🚗.
 
 ## Contoh jalur per zona (dari graph)
 

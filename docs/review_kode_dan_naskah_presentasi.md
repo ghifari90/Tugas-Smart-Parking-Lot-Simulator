@@ -127,7 +127,7 @@ M009 masih aktif? True
 
 **Tes regresi.** Skenario 17 di `tests/test_simulasi.py` mengecek tiga hal sekaligus: audit top harus `KELUAR`, undo harus gagal, dan kendaraan antrean harus tetap aktif.
 
-**Catatan lanjutan.** Kalau undo dilakukan pada snapshot bertanda `"Dari antrean"` dalam kondisi khusus yang tidak melibatkan transaksi keluar, kendaraan belum otomatis dimasukkan kembali ke antrean. Ini tidak melanggar kriteria yang diminta, tapi bisa jadi perbaikan berikutnya kalau mau lebih sempurna.
+**Catatan lanjutan.** Celah terkait sudah ditutup: undo pada snapshot bertanda `"Dari antrean"` sekarang ditolak (kendaraan itu sudah keluar dari antrean, jadi kalau di-undo dia hilang), dan slot yang bebas karena undo langsung ditawarkan ke antrean. Lihat skenario 20 dan 21.
 
 ## 1.6 Cara cek cepat
 
@@ -287,8 +287,11 @@ Karena kami sengaja memisahkan peran. Dictionary menyimpan detail kendaraan sepe
 **"Apakah Tree benar-benar dipakai atau cuma untuk gambar?"**
 Dipakai beneran. `find_available_slot()` memanggil `cari_slot_kosong()` yang turun dari root ke zona, ke kategori, lalu ke node slot. Node terakhir menyimpan objek Slot asli. Denah di menu 1 memakai objek yang sama.
 
-**"Kenapa BFS pakai `deque`, bukan Queue buatan sendiri?"**
-Queue buatan kami pakai untuk antrean kendaraan, karena datanya tuple `(plat, kategori)` dan butuh `contains_plate`. Untuk traversal internal BFS kami pakai `deque` bawaan. Kalau mau konsisten, ini bisa diganti ke kelas Queue generik, tapi tidak mengubah hasil.
+**"BFS pakai Queue apa?"**
+Pakai `WaitingQueue` buatan kami sendiri (`enqueue`, `dequeue`, `is_empty`), sama dengan Queue antrean kendaraan. Panduan melarang `collections.deque`, jadi tidak dipakai di mana pun. Skenario 18 di tes mengecek tidak ada import `collections`, `queue`, `heapq`, atau `networkx`.
+
+**"Kalau mobil di depan antrean buntu, motor di belakangnya ikut nunggu?"**
+Tidak. Antrean dibuat satu per kategori, jadi mobil yang buntu tidak menahan motor. Pendatang baru juga tidak bisa melompat, karena selama antrean sebuah kategori berisi, slot kategori itu pasti penuh dan pendatang baru ikut antre.
 
 **"Kenapa undo setelah keluar tidak boleh?"**
 Karena tarif sudah dihitung dan transaksi sudah masuk riwayat. Kalau perubahan `MASUK`-nya dibatalkan setelah itu, isi slot dan isi riwayat jadi bertentangan. Makanya Stack kami jaga supaya snapshot `KELUAR` selalu jadi yang paling atas setelah proses keluar selesai.
