@@ -46,14 +46,19 @@ class ReportService:
         )
 
     def antrean(self) -> str:
-        data = self.service.waiting.to_list()
-        if not data:
-            return "ANTREAN KENDARAAN\n" + "=" * 58 + "\nAntrean kosong."
-        garis = ["ANTREAN KENDARAAN (FIFO)", "=" * 58]
-        for i, (plat, kategori) in enumerate(data, start=1):
-            garis.append(f"  {i}. {plat:<10} {kategori}")
-        garis.append("-" * 58)
-        garis.append(f"Front: {data[0][0]}   Rear: {data[-1][0]}")
+        garis = ["ANTREAN KENDARAAN (FIFO per kategori)", "=" * 58]
+        ada = False
+        for kategori, antrean in self.service.waiting.items():
+            data = antrean.to_list()
+            if not data:
+                continue
+            ada = True
+            garis.append(f"{kategori}:")
+            for i, (plat, _) in enumerate(data, start=1):
+                garis.append(f"  {i}. {plat}")
+            garis.append(f"  Front: {data[0][0]}   Rear: {data[-1][0]}")
+        if not ada:
+            garis.append("Antrean kosong.")
         return "\n".join(garis)
 
     def hasil_pencarian(self, hasil: dict) -> str:

@@ -29,6 +29,9 @@ from structures.queue import WaitingQueue
 from structures.stack import AuditStack
 from structures.tree import CategoryTree
 
+# Penanda snapshot untuk kendaraan yang masuk dari antrean (tidak boleh di-undo).
+KET_DARI_ANTREAN = "Dari antrean"
+
 
 class ParkingService:
     """Seluruh state program disimpan di sini selama aplikasi berjalan."""
@@ -48,7 +51,8 @@ class ParkingService:
         self._slot_by_code: dict[str, Slot] = {}
 
         # Struktur data buatan sendiri.
-        self.waiting = WaitingQueue()
+        # Satu antrean per kategori: kendaraan buntu tidak menahan kategori lain.
+        self.waiting = {kategori: WaitingQueue() for kategori in KATEGORI_VALID}
         self.history = ParkingHistory()
         self.audit = AuditStack()
         self.graph = ParkingGraph()
@@ -184,33 +188,35 @@ class ParkingService:
             return self._gagal("Kategori harus MOTOR atau MOBIL.")
         if plat in self.active_plates:
             return self._gagal(f"{plat} sudah aktif di area parkir (duplikat ditolak).")
-        if self.waiting.contains_plate(plat):
+        if any(antrean.contains_plate(plat) for antrean in self.waiting.values()):
             return self._gagal(f"{plat} sudah terdaftar di antrean.")
 
         slot = self.find_available_slot(kategori)
         if slot is None:
-            self.waiting.enqueue((plat, kategori))    # Queue FIFO
+            antrean = self.waiting[kategori]
+            antrean.enqueue((plat, kategori))         # Queue FIFO per kategori
             return self._sukses(
-                f"Slot {kategori} penuh. {plat} masuk antrean (posisi {len(self.waiting)}). "
+                f"Slot {kategori} penuh. {plat} masuk antrean {kategori} (posisi {len(antrean)}). "
                 "Jalur dihitung setelah kendaraan mendapat slot."
             )
 
         return self._assign(plat, kategori, slot, "Pendaftaran langsung")
 
     def process_waiting_queue(self) -> list[str]:
-        """Proses FIFO; kalau depan belum dapat slot, yang belakang tidak menyalip."""
+        """Proses tiap antrean kategori secara FIFO; kalau depannya belum dapat slot, antrean itu berhenti."""
         hasil: list[str] = []
-        while not self.waiting.is_empty():
-            plat, kategori = self.waiting.front()
-            slot = self.find_available_slot(kategori)
-            if slot is None:
-                hasil.append(
-                    f"Antrean terdepan {plat} ({kategori}) masih menunggu slot kosong."
-                )
-                break
-            self.waiting.dequeue()
-            pesan = self._assign(plat, kategori, slot, "Dari antrean")["pesan"]
-            hasil.append(pesan)
+        for kategori, antrean in self.waiting.items():
+            while not antrean.is_empty():
+                plat, _ = antrean.front()
+                slot = self.find_available_slot(kategori)
+                if slot is None:
+                    hasil.append(
+                        f"Antrean terdepan {plat} ({kategori}) masih menunggu slot kosong."
+                    )
+                    break
+                antrean.dequeue()
+                pesan = self._assign(plat, kategori, slot, KET_DARI_ANTREAN)["pesan"]
+                hasil.append(pesan)
 
         if not hasil:
             hasil.append("Antrean kosong, tidak ada kendaraan yang diproses.")
@@ -229,7 +235,8 @@ class ParkingService:
 
         kendaraan = self.active[plat]
         slot = self._slot_by_code[kendaraan.slot_code]
-        waktu = self.sekarang()
+        # Jam sistem bisa mundur; jangan sampai tarif gagal dihitung dan program crash.
+        waktu = max(self.sekarang(), kendaraan.jam_masuk)
 
         transaksi = Transaction(
             plat=plat,
@@ -275,6 +282,10 @@ class ParkingService:
             return self._gagal(
                 "Perubahan terakhir adalah KELUAR dan sudah memicu transaksi; undo tidak diizinkan."
             )
+        if snapshot.keterangan == KET_DARI_ANTREAN:
+            return self._gagal(
+                "Perubahan terakhir berasal dari antrean; undo ditolak agar kendaraan tidak hilang."
+            )
 
         slot = self._slot_by_code.get(snapshot.slot_code)
         plat = snapshot.plat_sesudah
@@ -286,7 +297,11 @@ class ParkingService:
         slot.bebaskan()
         self.active.pop(plat, None)
         self.active_plates.discard(plat)
-        return self._sukses(f"Undo berhasil: {plat} dibatalkan, {slot.code} kembali kosong.")
+        hasil = self._sukses(f"Undo berhasil: {plat} dibatalkan, {slot.code} kembali kosong.")
+        # Slot yang bebas langsung ditawarkan ke antrean, supaya tidak kosong sambil ada yang menunggu.
+        if any(not antrean.is_empty() for antrean in self.waiting.values()):
+            hasil["lanjutan"] = self.process_waiting_queue()
+        return hasil
 
     # ------------------------------------------------------------ riwayat nav
     def reset_history_cursor(self) -> None:
@@ -328,7 +343,7 @@ class ParkingService:
             "kosong": kosong,
             "aktif_dict": len(self.active),
             "aktif_set": len(self.active_plates),
-            "antrean": len(self.waiting),
+            "antrean": sum(len(antrean) for antrean in self.waiting.values()),
             "riwayat": len(self.history),
             "audit": len(self.audit),
             "pendapatan": pendapatan,

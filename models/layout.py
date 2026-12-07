@@ -17,7 +17,7 @@ PETA_JALUR = r"""
                       [MASUK]
                      /        \
               KIRI  v          v  KANAN
-                  [A] ------> [B]
+                  [A]         [B]
                     \       /   |
                      v     v    |
                        [C]      |  KIRI
