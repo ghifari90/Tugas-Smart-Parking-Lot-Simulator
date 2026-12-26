@@ -11,10 +11,9 @@ Pembagian tugas kelompok:
 """
 from __future__ import annotations
 
-from services.animasi_service import AnimasiParkir
 from services.parking_service import ParkingService
 from services.report_service import ReportService
-from utils.input_helper import baca_angka, baca_pilihan, baca_teks, jeda
+from utils.input_helper import baca_pilihan, baca_teks, jeda
 
 
 def menu_utama() -> None:
@@ -31,7 +30,6 @@ def menu_utama() -> None:
     print("8.  Audit / Undo perubahan terakhir")
     print("9.  Jalur antar zona (BFS / DFS)")
     print("10. Laporan ringkas & cek konsistensi")
-    print("11. Simulasi arah kendaraan")
     print("0.  Keluar")
 
 
@@ -122,83 +120,13 @@ def aksi_rute(service: ParkingService, laporan: ReportService) -> None:
         print(f"[GAGAL] {err}")
 
 
-def aksi_simulasi(service: ParkingService, laporan: ReportService) -> None:
-    print(laporan.peta_jalur())
-    print("\n1. Pilih kendaraan aktif")
-    print("2. Coba rute bebas")
-    print("3. Kembali")
-    pilih = baca_pilihan("Pilih: ", ["1", "2", "3"])
-    if pilih == "3":
-        return
-
-    jalur_masuk = None
-    jalur_keluar = None
-    kode_slot = None
-    plat = ""
-
-    if pilih == "1":
-        if not service.active:
-            print("Belum ada kendaraan aktif. Daftarkan kendaraan dulu lewat menu 2.")
-            return
-        print("\nKendaraan aktif:")
-        daftar_plat = list(service.active)
-        for i, plat in enumerate(daftar_plat, start=1):
-            kendaraan = service.active[plat]
-            print(f"  {i}. {plat:<10} {kendaraan.kategori:<5} {kendaraan.slot_code}")
-        nomor = baca_angka("Pilih nomor kendaraan: ", 1, len(daftar_plat))
-        plat = daftar_plat[nomor - 1]
-        kode_slot = service.active[plat].slot_code
-        zona = kode_slot[0]  # kode slot A01 -> zona A
-
-        jalur_masuk = service.cari_rute("MASUK", zona, "BFS")
-        jalur_keluar = service.cari_rute(zona, "KELUAR", "BFS")
-
-        print("\nRute masuk:")
-        print(laporan.petunjuk_rute(jalur_masuk, kode_slot=kode_slot))
-        print("\nRute keluar (prediksi):")
-        print(laporan.petunjuk_rute(jalur_keluar, awal_slot=kode_slot))
-    else:
-        start = baca_teks("Dari vertex: ")
-        goal = baca_teks("Ke vertex: ")
-        metode = baca_pilihan("Metode [1] BFS / [2] DFS: ", ["1", "2"])
-        nama = "BFS" if metode == "1" else "DFS"
-        try:
-            jalur_masuk = service.cari_rute(start, goal, nama)
-        except ValueError as err:
-            print(f"[GAGAL] {err}")
-            return
-        print("\n" + laporan.petunjuk_rute(jalur_masuk))
-
-    pakai_animasi = baca_pilihan(
-        "Pakai animasi mobil? [y/N]: ", ["y", "Y", "n", "N"]
-    )
-    animasi = pakai_animasi in ("y", "Y")
-
-    animator = AnimasiParkir(service)
-
-    if jalur_keluar and kode_slot:
-        print("\n-- ANIMASI: KELUAR DARI SLOT --")
-        if animasi:
-            animator.jalankan(jalur_keluar, plat, kode_slot)
-        else:
-            laporan.tampilkan_simulasi(
-                jalur_keluar, awal_slot=kode_slot, animasi=False
-            )
-    elif jalur_masuk:
-        print("\n-- SIMULASI --")
-        if animasi:
-            animator.jalankan(jalur_masuk, plat)
-        else:
-            laporan.tampilkan_simulasi(jalur_masuk, animasi=False)
-
-
 def jalankan() -> None:
     service = ParkingService()
     laporan = ReportService(service)
 
     while True:
         menu_utama()
-        pilih = baca_pilihan("\nPilih menu [0-11]: ", [str(i) for i in range(12)])
+        pilih = baca_pilihan("\nPilih menu [0-10]: ", [str(i) for i in range(11)])
 
         if pilih == "0":
             print("Terima kasih! Program selesai.")
@@ -230,8 +158,6 @@ def jalankan() -> None:
             aksi_rute(service, laporan)
         elif pilih == "10":
             print(laporan.ringkasan())
-        elif pilih == "11":
-            aksi_simulasi(service, laporan)
 
         print()
         jeda()

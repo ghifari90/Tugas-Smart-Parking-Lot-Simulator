@@ -4,11 +4,7 @@ Pemilik tugas: Ghifari (integrasi laporan).
 """
 from __future__ import annotations
 
-import os
-import time
-
 from models.data_model import format_rupiah
-from models.layout import PETA_JALUR, arah, petunjuk_slot
 from services.parking_service import ParkingService
 
 
@@ -115,70 +111,6 @@ class ReportService:
             garis.append(f"    Masuk  : {masuk}")
             garis.append(f"    Keluar : {keluar}")
         return "\n".join(garis)
-
-    # ------------------------------------------------- visualisasi arah (menu 11)
-    def peta_jalur(self) -> str:
-        return (
-            "PETA JALUR & ARAH\n"
-            + "=" * 58
-            + "\n"
-            + PETA_JALUR.strip("\n")
-            + "\n"
-            + "-" * 58
-            + "\n"
-            + "Edge: MASUK-A, MASUK-B, A-C, C-B, B-KELUAR (dua arah)"
-        )
-
-    def petunjuk_rute(self, jalur, kode_slot=None, awal_slot=None) -> str:
-        """Ubah list vertex jadi instruksi belok kiri/kanan."""
-        if not jalur:
-            return "Rute tidak tersedia."
-
-        garis = ["PETUNJUK ARAH", "-" * 58]
-        for i in range(len(jalur) - 1):
-            dari, ke = jalur[i], jalur[i + 1]
-            if i == 0 and awal_slot:
-                garis.append(
-                    f"  1. Dari {awal_slot}, keluar Zona {dari}, "
-                    f"belok {arah(dari, ke)} ke {ke}"
-                )
-            else:
-                garis.append(f"  {i + 1}. Dari {dari}, belok {arah(dari, ke)} ke {ke}")
-
-        if kode_slot:
-            garis.append(
-                f"  {len(jalur)}. Parkir di {kode_slot} ({petunjuk_slot(kode_slot)})"
-            )
-        return "\n".join(garis)
-
-    def tampilkan_simulasi(
-        self, jalur, kode_slot=None, awal_slot=None, animasi: bool = False
-    ) -> None:
-        """Cetak simulasi langkah demi langkah. animasi=False -> tanpa jeda."""
-        if not jalur:
-            print("Rute tidak tersedia.")
-            return
-
-        langkah: list[str] = []
-        if awal_slot:
-            langkah.append(awal_slot)
-        langkah.extend(jalur)
-        if kode_slot:
-            langkah.append(kode_slot)
-
-        total = len(langkah)
-        for i, posisi in enumerate(langkah, start=1):
-            if animasi:
-                os.system("cls" if os.name == "nt" else "clear")
-            print(f"[Langkah {i}/{total}]")
-            print(f"  >> {posisi}")
-            if i < total:
-                print("      |")
-                print("      v")
-            else:
-                print("  -- SELESAI --")
-            if animasi:
-                time.sleep(0.4)
 
     def ringkasan(self) -> str:
         data = self.service.laporan_konsistensi()

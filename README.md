@@ -17,8 +17,7 @@ mini_project/
 ├── main.py                       # menu CLI
 ├── models/
 │   ├── data_model.py             # Slot, Zone, Vehicle, Transaction, SlotSnapshot
-│   ├── node.py                   # Node untuk linked list, stack, queue, tree
-│   └── layout.py                 # Koordinat vertex + hitung arah kiri/kanan
+│   └── node.py                   # Node untuk linked list, stack, queue, tree
 ├── structures/
 │   ├── queue.py
 │   ├── doubly_linked_list.py
@@ -27,8 +26,7 @@ mini_project/
 │   └── tree.py
 ├── services/
 │   ├── parking_service.py        # aturan masuk/keluar, validasi, konsistensi
-│   ├── report_service.py         # denah, ringkasan, jalur, riwayat
-│   └── animasi_service.py        # frame animasi mobil keluar dari slot
+│   └── report_service.py         # denah, ringkasan, jalur, riwayat
 ├── utils/
 │   └── input_helper.py
 ├── tests/
@@ -72,14 +70,13 @@ Ga ada library tambahan, jadi ga perlu install apa-apa.
 8.  Audit / Undo perubahan terakhir
 9.  Jalur antar zona (BFS / DFS)
 10. Laporan ringkas & cek konsistensi
-11. Simulasi arah kendaraan
 0.  Keluar
 ```
 
 ## Contoh pemakaian
 
 ```text
-Pilih menu [0-11]: 2
+Pilih menu [0-10]: 2
 Plat nomor kendaraan (contoh B1234XYZ): b 123
 Kategori: 1) MOTOR   2) MOBIL
 Pilih kategori [1/2]: 1
@@ -102,7 +99,7 @@ Plat nomor kendaraan (contoh B1234XYZ): !!!
 Pas keluar, jalur keluar ikut kebawa:
 
 ```text
-Pilih menu [0-11]: 6
+Pilih menu [0-10]: 6
 Plat nomor yang akan keluar: B123
 [OK] B123 keluar dari A01. Durasi 75 menit, tarif Rp4.000. Jalur keluar: A -> C -> B -> KELUAR.
 ```
@@ -134,63 +131,6 @@ DFS: MASUK -> A -> C -> B -> KELUAR
 ## Gunanya tree di sini
 
 Node slot di Tree nyimpen objek Slot asli. Jadi `find_available_slot()` beneran nurunin `SMART PARKING -> zona -> kategori -> slot` buat cari slot kosong. Di menu 1, Tree juga nampilin status tiap slot.
-
-## Simulasi arah di CLI (menu 11)
-
-Menu 11 nampilin peta ASCII + petunjuk belok kiri/kanan. Arahnya dihitung dari peta koordinat di `models/layout.py`, jadi bukan teks yang di-hardcode per rute.
-
-```text
-PETA JALUR & ARAH
-==========================================================
-                      [MASUK]
-                     /        \
-              KIRI  v          v  KANAN
-                  [A]         [B]
-                    \       /   |
-                     v     v    |
-                       [C]      |  KIRI
-                                v
-                           [KELUAR]
-----------------------------------------------------------
-Edge: MASUK-A, MASUK-B, A-C, C-B, B-KELUAR (dua arah)
-```
-
-Kalau pilih kendaraan aktif, keluar petunjuknya kayak gini:
-
-```text
-Rute masuk:
-  1. Dari MASUK, belok KIRI ke A
-  2. Parkir di A01 (baris depan, sisi kiri)
-
-Rute keluar (prediksi):
-  1. Dari A01, keluar Zona A, belok KANAN ke C
-  2. Dari C, belok KANAN ke B
-  3. Dari B, belok KIRI ke KELUAR
-```
-
-Program bakal nanya `Pakai animasi mobil? [y/N]:`. Default-nya `N` (langsung tampil semua). Kalau `y`, mobilnya beneran keluar dari slot dulu, baru jalan di jalur sampai gerbang. Tiap frame muncul bergantian dengan jeda 0,5 detik:
-
-```text
---- Frame 1: masih parkir ---
- SLOT A : [A01 B123🚗] [A02      ] [A03      ]
- JALUR  : [MASUK]----[A]----[C]----[B]----[KELUAR]
-         B123 masih parkir di A01
-
---- Frame 2: keluar dari slot ---
- SLOT A : [A01      ] [A02      ] [A03      ]   <- slot sekarang kosong
- JALUR  : [MASUK]----[🚗A]----[C]----[B]----[KELUAR]
-         B123 keluar dari A01, menuju Zona A
-
---- Frame: di jalur ---
- JALUR  : [MASUK]----[A]----[🚗C]----[B]----[KELUAR]
-         B123 sedang melewati C
-
---- Frame akhir: sampai di gerbang ---
- JALUR  : [MASUK]----[A]----[C]----[B]----[🚗KELUAR]
-         B123 sudah keluar dari area parkir.
-```
-
-Kalau terminal ga bisa nampilin emoji, simbolnya otomatis ganti ke `>>`. Animasi ini cuma di menu 11, jadi alur keluar di menu 6 tetap cepat seperti biasa.
 
 ## Data
 

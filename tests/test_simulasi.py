@@ -6,16 +6,12 @@ Jalankan dari folder mini_project:
 from __future__ import annotations
 
 import ast
-import io
 import sys
-from contextlib import redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from models.layout import PETA_JALUR, arah, petunjuk_slot  # noqa: E402
-from services.animasi_service import AnimasiParkir  # noqa: E402
 from services.parking_service import ParkingService  # noqa: E402
 from services.report_service import ReportService  # noqa: E402
 
@@ -204,70 +200,7 @@ def utama() -> None:
     lulus += 1
 
     # ---------------------------------------------------------------- 13
-    cetak_judul(13, "Arah dihitung dari koordinat, bukan di-hardcode")
-    print("  MASUK->A :", arah("MASUK", "A"))
-    print("  MASUK->B :", arah("MASUK", "B"))
-    print("  A->C     :", arah("A", "C"))
-    print("  B->KELUAR:", arah("B", "KELUAR"))
-    print("  A01      :", petunjuk_slot("A01"))
-    print("  B04      :", petunjuk_slot("B04"))
-    assert arah("MASUK", "A") == "KIRI"
-    assert arah("MASUK", "B") == "KANAN"
-    assert arah("A", "C") == "KANAN"
-    assert arah("B", "KELUAR") == "KIRI"
-    assert petunjuk_slot("A01") == "baris depan, sisi kiri"
-    assert petunjuk_slot("B04") == "baris belakang, sisi kanan"
-    lulus += 1
-
-    # ---------------------------------------------------------------- 14
-    cetak_judul(14, "Peta ASCII & petunjuk arah sesuai edge graph")
-    s8 = ParkingService(JamTetap())
-    s8.register_entry("V123", "MOTOR")
-    laporan8 = ReportService(s8)
-    rute_masuk8 = s8.cari_rute("MASUK", "A", "BFS")
-    rute_keluar8 = s8.cari_rute("A", "KELUAR", "BFS")
-    teks_petunjuk = laporan8.petunjuk_rute(rute_masuk8, kode_slot="A01")
-    print(laporan8.peta_jalur())
-    print(teks_petunjuk)
-    print(laporan8.petunjuk_rute(rute_keluar8, awal_slot="A01"))
-    assert "MASUK" in PETA_JALUR
-    assert "MASUK" in laporan8.peta_jalur()
-    assert "B-KELUAR" in laporan8.peta_jalur()
-    assert "belok KIRI" in teks_petunjuk
-    assert "baris depan" in teks_petunjuk
-    lulus += 1
-
-    # ---------------------------------------------------------------- 15
-    cetak_judul(15, "Simulasi langkah bisa dicetak tanpa animasi")
-    buf = io.StringIO()
-    with redirect_stdout(buf):
-        laporan8.tampilkan_simulasi(rute_masuk8, kode_slot="A01", animasi=False)
-    keluaran = buf.getvalue()
-    print(keluaran.strip())
-    assert "[Langkah 1/3]" in keluaran
-    assert "A01" in keluaran
-    assert "-- SELESAI --" in keluaran
-    lulus += 1
-
-    # ---------------------------------------------------------------- 16
-    cetak_judul(16, "Animasi: mobil keluar dari slot lalu lewat jalur")
-    animator = AnimasiParkir(s8)
-    rute_keluar8 = s8.cari_rute("A", "KELUAR", "BFS")
-    frames = animator.bangun_frames(rute_keluar8, "V123", "A01")
-    animator.tampilkan_frame(frames[0])
-    print()
-    animator.tampilkan_frame(frames[1])
-    print()
-    animator.tampilkan_frame(frames[-1])
-    assert "🚗" in frames[0]
-    assert "V123🚗" in frames[0]
-    assert "🚗" not in frames[1].split("\n")[1]
-    assert "[🚗A]" in frames[1]
-    assert "sudah keluar dari area parkir" in frames[-1]
-    lulus += 1
-
-    # ---------------------------------------------------------------- 17
-    cetak_judul(17, "Undo ditolak setelah keluar memicu antrean otomatis")
+    cetak_judul(13, "Undo ditolak setelah keluar memicu antrean otomatis")
     jam8 = JamTetap()
     s9 = ParkingService(jam8)
     for i in range(1, 9):
@@ -284,8 +217,8 @@ def utama() -> None:
     assert "N009" in s9.active
     lulus += 1
 
-    # ---------------------------------------------------------------- 18
-    cetak_judul(18, "Struktur data tidak memakai collections/queue/heapq bawaan")
+    # ---------------------------------------------------------------- 14
+    cetak_judul(14, "Struktur data tidak memakai collections/queue/heapq bawaan")
     akar = Path(__file__).resolve().parent.parent
     terlarang = {"collections", "queue", "heapq", "networkx"}
     for berkas in akar.rglob("*.py"):
@@ -303,8 +236,8 @@ def utama() -> None:
     print("  tidak ada import terlarang di", akar.name)
     lulus += 1
 
-    # ---------------------------------------------------------------- 19
-    cetak_judul(19, "FIFO per kategori: motor tidak diserobot saat mobil di depan buntu")
+    # ---------------------------------------------------------------- 15
+    cetak_judul(15, "FIFO per kategori: motor tidak diserobot saat mobil di depan buntu")
     jam9 = JamTetap()
     s10 = ParkingService(jam9)
     for i in range(1, 9):
@@ -324,8 +257,8 @@ def utama() -> None:
     assert [plat for plat, _ in s10.waiting["MOBIL"].to_list()] == ["C008"]
     lulus += 1
 
-    # ---------------------------------------------------------------- 20
-    cetak_judul(20, "Undo membebaskan slot dan langsung dilayani antrean")
+    # ---------------------------------------------------------------- 16
+    cetak_judul(16, "Undo membebaskan slot dan langsung dilayani antrean")
     s11 = ParkingService(JamTetap())
     for i in range(1, 9):
         s11.register_entry(f"M{i:03d}", "MOTOR")   # M008 mengisi slot motor terakhir
@@ -337,8 +270,8 @@ def utama() -> None:
     assert s11.laporan_konsistensi()["konsisten"]
     lulus += 1
 
-    # ---------------------------------------------------------------- 21
-    cetak_judul(21, "Undo ditolak untuk kendaraan yang masuk dari antrean")
+    # ---------------------------------------------------------------- 17
+    cetak_judul(17, "Undo ditolak untuk kendaraan yang masuk dari antrean")
     ditolak = s11.undo_last_change()               # puncak stack: M009 dari antrean
     print("  undo M009 :", ditolak["pesan"])
     assert not ditolak["ok"]
@@ -346,8 +279,8 @@ def utama() -> None:
     assert s11.laporan_konsistensi()["konsisten"]
     lulus += 1
 
-    # ---------------------------------------------------------------- 22
-    cetak_judul(22, "Jam sistem mundur saat keluar tidak membuat program crash")
+    # ---------------------------------------------------------------- 18
+    cetak_judul(18, "Jam sistem mundur saat keluar tidak membuat program crash")
     jam10 = JamTetap()
     s12 = ParkingService(jam10)
     s12.register_entry("B123", "MOTOR")
@@ -358,7 +291,7 @@ def utama() -> None:
     lulus += 1
 
     # ------------------------------------------------------- contoh tampilan
-    cetak_judul(23, "Contoh keluaran denah, tree & jalur zona")
+    cetak_judul(19, "Contoh keluaran denah, tree & jalur zona")
     demo = ParkingService(JamTetap(9, 15))
     demo.register_entry("B123", "MOTOR")
     demo.register_entry("D456", "MOBIL")

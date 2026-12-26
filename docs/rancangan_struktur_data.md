@@ -89,11 +89,6 @@ Node terakhir nyimpen objek `Slot` asli. `cari_slot_kosong(kategori)` turun dari
 
 `render()` juga ikut nampilin status, misalnya `A01 [TERISI B123]` atau `A03 [KOSONG]`, jadi denah dan pencarian pakai sumber data yang sama.
 
-### 8. Peta koordinat untuk arah mobil
-`models/layout.py` nyimpen koordinat relatif tiap vertex graph. Fungsi `arah(dari, ke)` bandingin koordinat dua vertex dan hasilnya `KIRI`, `KANAN`, `MAJU`, atau `MUNDUR`. Dipakai menu 11 buat bikin petunjuk kayak "Dari MASUK, belok KIRI ke A".
-
-Ini bukan struktur data yang dinilai, cuma pembantu visualisasi supaya graph lebih gampang dibayangkan di CLI. Animasinya pakai `time.sleep`, tapi default mati dan ditanya dulu ke operator.
-
 ## Invariant yang dijaga
 
 1. `kosong + terisi == total slot == 15`

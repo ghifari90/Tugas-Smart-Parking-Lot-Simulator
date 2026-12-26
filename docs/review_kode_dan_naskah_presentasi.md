@@ -35,7 +35,6 @@ Ada satu bug penting yang dulu melanggar aturan undo, dan **sudah diperbaiki** d
 | DLL memberi keterangan di ujung riwayat | Lulus dengan catatan | Pesannya di `main.py`, bukan di kelas `ParkingHistory` |
 | README ditulis naturally, tanpa teks generik | Lulus | Sudah direvisi |
 | Siap GitHub: `.gitignore` | Lulus dengan catatan | File sudah ada, repo belum di-`git init` |
-| Animasi mobil keluar dari slot lalu menyusuri jalur | Lulus | Menu 11, emoji dengan fallback `>>` |
 
 ## 1.3 Review per anggota
 
@@ -68,21 +67,19 @@ Ada satu bug penting yang dulu melanggar aturan undo, dan **sudah diperbaiki** d
 - `previous()` dan `next()` di kelas DLL **diam saja** kalau sudah di ujung. Pesan "Sudah berada di transaksi terlama/terbaru" dihasilkan oleh `main.py` lewat `bisa_sebelumnya()` / `bisa_berikutnya()`. Kalau dosen memanggil kelas DLL langsung, keterangannya tidak muncul. Kalau mau lebih aman, DLL bisa mengembalikan status `(data, pesan)` atau menu memanggil pengecek batas sebelum aksi — yang sekarang sudah dilakukan, jadi ini lebih ke preferensi.
 - `contains_plate()` membaca seluruh antrean lewat `to_list()` sehingga O(n). Untuk 15 slot ini tidak masalah.
 
-### Ghifari — Graph, Stack, Tree, laporan, animasi, integrasi
+### Ghifari — Graph, Stack, Tree, laporan, integrasi
 
-**File:** `structures/graph.py`, `structures/stack.py`, `structures/tree.py`, `models/layout.py`, `services/report_service.py`, `services/animasi_service.py`, `main.py`, `tests/test_simulasi.py`
+**File:** `structures/graph.py`, `structures/stack.py`, `structures/tree.py`, `services/report_service.py`, `main.py`, `tests/test_simulasi.py`
 
 **Yang sudah bagus:**
 - Graph jujur soal representasinya: adjacency list memakai `dict`, tapi seluruh logika vertex, edge, BFS, dan DFS ditulis sendiri. Docstring-nya tidak mengklaim sebaliknya.
 - BFS dan DFS sengaja dibedakan. DFS menandai vertex saat **dipop**, bukan saat didorong, supaya cabang `C -> B` tidak terlewat. Hasilnya terbukti beda: BFS `MASUK -> B -> KELUAR`, DFS `MASUK -> A -> C -> B -> KELUAR`.
 - Tree benar-benar dipakai `find_available_slot()`. Node terakhir menyimpan objek `Slot` asli, dan `render()` memakai sumber data yang sama dengan denah.
 - `ReportService` memisahkan format tampilan dari logika, sehingga `parking_service.py` tidak penuh `print`.
-- Animasi sudah sesuai ekspektasi: slot berubah kosong dulu, lalu marker mobil berpindah zona. Fallback `>>` juga bagus untuk terminal yang tidak mendukung emoji.
 - Tes mencakup kondisi tepi, bukan cuma jalur normal.
 
 **Catatan:**
 - Beban kerja paling besar, sekitar 650+ baris kalau `main.py` dan tests ikut dihitung. Kalau ingin pembagian lebih seimbang, `tests/test_simulasi.py` bisa diserahkan ke Albiriva, dan `utils/input_helper.py` plus sebagian wiring `main.py` ke Anasya. Ini bukan soal benar/salah, cuma soal keadilan kelompok.
-- `ReportService.tampilkan_simulasi()` masih menyimpan cabang `animasi=True` yang sekarang sudah tidak dipakai karena animasi pindah ke `AnimasiParkir`. Bisa dibersihkan kalau mau rapi.
 - Bug undo yang ditemukan ada di integrasi `register_exit()` — wilayah Stack/audit Ghifari bertemu alur keluar Anasya. Sudah diperbaiki.
 
 ## 1.4 Daftar temuan dan statusnya
@@ -93,8 +90,7 @@ Ada satu bug penting yang dulu melanggar aturan undo, dan **sudah diperbaiki** d
 | 2 | `undo_last_change()` me-`pop()` snapshot sebelum validasi, sehingga catatan audit hilang kalau validasi gagal | Sedang | **Sudah diperbaiki** |
 | 3 | Pesan batas previous/next ada di CLI, bukan di kelas DLL | Rendah | Rekomendasi |
 | 4 | Dokumen klaim semua invariant dicek di `laporan_konsistensi()`, padahal baru 3 yang dicek | Rendah | Rekomendasi |
-| 5 | `tampilkan_simulasi()` punya cabang animasi yang sudah tidak terpakai | Rendah | Rekomendasi |
-| 6 | Belum ada `git init` / commit | Rendah | Rekomendasi sebelum upload |
+| 5 | Belum ada `git init` / commit | Rendah | Rekomendasi sebelum upload |
 
 ## 1.5 Detail bug undo (sudah diperbaiki)
 
@@ -150,8 +146,8 @@ Kalau `python` sudah masuk PATH, `python tests/test_simulasi.py` juga boleh.
 |---|---|---|
 | Albiriva | Slide 1–4: judul, masalah, struktur folder, model data | ±2,5 menit |
 | Anasya | Slide 5–6: antrean, riwayat, alur masuk/keluar | ±2 menit |
-| Ghifari | Slide 7–11: Stack, Graph, Tree, demo, animasi, pengujian | ±4 menit |
-| Ghifari | Slide 12: penutup + Q&A | ±1 menit |
+| Ghifari | Slide 7–10: Stack, Graph, Tree, demo | ±3 menit |
+| Ghifari | Slide 11: pengujian, penutup + Q&A | ±2 menit |
 
 Total ±9–10 menit tanpa demo panjang. Kalau dosen memberi waktu lebih singkat, slide 10 (demo) bisa dipangkas.
 
@@ -169,8 +165,7 @@ Total ±9–10 menit tanpa demo panjang. Kalau dosen memberi waktu lebih singkat
 | 8 | Graph: BFS vs DFS | Ghifari |
 | 9 | Tree pencarian slot | Ghifari |
 | 10 | Demo langsung | Bergantian |
-| 11 | Simulasi arah & animasi | Ghifari |
-| 12 | Pengujian & penutup | Ghifari |
+| 11 | Pengujian & penutup | Ghifari |
 
 ## 2.3 Naskah per slide
 
@@ -222,7 +217,7 @@ Teks di dalam tanda kutip bisa dibacakan hampir apa adanya. Kalau sudah hafal, b
 
 ### Slide 10 — Demo langsung
 
-> "Selanjutnya kami coba demo singkat. Kami mulai dari denah, lalu daftarkan satu kendaraan, cari platnya, bandingkan BFS dan DFS, terakhir lihat animasi arahnya."
+> "Selanjutnya kami coba demo singkat. Kami mulai dari denah, lalu daftarkan satu kendaraan, cari platnya, bandingkan BFS dan DFS, terakhir coba undo perubahan terakhir."
 
 **Urutan input yang bisa diketik:**
 
@@ -242,10 +237,8 @@ KELUAR            -> ke vertex
 MASUK             -> dari vertex
 KELUAR            -> ke vertex
 2                 -> DFS
-11                -> simulasi arah
-1                 -> pilih kendaraan aktif
-1                 -> pilih kendaraan pertama
-y                 -> pakai animasi mobil
+8                 -> audit / undo
+y                 -> konfirmasi undo
 0                 -> keluar
 ```
 
@@ -253,7 +246,7 @@ y                 -> pakai animasi mobil
 - Plat `b 123` berubah jadi `B123` dan dapat A01.
 - Di menu 3, rute keluar ikut tampil: `A -> C -> B -> KELUAR`.
 - BFS dan DFS menghasilkan jalur yang berbeda.
-- Di animasi, slot A01 berubah kosong dulu, lalu marker mobil lewat A, C, B, sampai KELUAR.
+- Di menu 8, undo MASUK terakhir berhasil: B123 dibatalkan dan A01 kembali kosong.
 
 **Demo tambahan kalau ada waktu** — anti-bug undo:
 
@@ -265,15 +258,9 @@ y                 -> pakai animasi mobil
 8, y                                -> undo harus DITOLAK
 ```
 
-### Slide 11 — Simulasi arah & animasi
+### Slide 11 — Pengujian & penutup
 
-> "Menu terakhir yang kami tambahkan adalah simulasi arah. Awalnya kami cuma menampilkan daftar langkah berupa teks, tapi menurut kami kurang terasa seperti mobil bergerak. Jadi kami bikin animasi kecil: mobil masih terlihat di slot bersama platnya, lalu slot berubah kosong, lalu penanda mobil berpindah dari zona ke zona sampai ke gerbang."
-
-> "Arah kiri dan kanan tidak kami tulis manual untuk tiap rute. Kami punya peta koordinat di `models/layout.py`, lalu fungsi `arah()` membandingkan koordinat dua vertex. Jadi kalau graph diubah, petunjuk arahnya ikut berubah. Emoji mobil juga punya cadangan: kalau terminal tidak mendukung, otomatis diganti tanda `>>` supaya tidak error."
-
-### Slide 12 — Pengujian & penutup
-
-> "Untuk pengujian, kami punya 17 skenario assertion ditambah satu tampilan contoh, semuanya lulus. Yang diuji bukan cuma jalur normal, tapi juga plat tidak valid, kategori salah, antrean FIFO, pembulatan tarif, gerbang dua arah, Tree dipakai beneran, dan kasus undo yang tadi kami perbaiki."
+> "Untuk pengujian, kami punya 18 skenario assertion ditambah satu tampilan contoh, semuanya lulus. Yang diuji bukan cuma jalur normal, tapi juga plat tidak valid, kategori salah, antrean FIFO, pembulatan tarif, gerbang dua arah, Tree dipakai beneran, dan kasus undo yang tadi kami perbaiki."
 
 > "Kesimpulannya, kelima struktur data yang diminta benar-benar berperan di alur program: Array List, Dictionary, dan Set di model data; Queue dan Doubly Linked List di antrean serta riwayat; Stack, Graph, dan Tree di audit, rute, dan pencarian slot. Data memang belum disimpan ke file, sesuai kesepakatan kelompok, jadi semua hilang kalau program ditutup. Itu memang batasan yang kami terima."
 
@@ -288,7 +275,7 @@ Karena kami sengaja memisahkan peran. Dictionary menyimpan detail kendaraan sepe
 Dipakai beneran. `find_available_slot()` memanggil `cari_slot_kosong()` yang turun dari root ke zona, ke kategori, lalu ke node slot. Node terakhir menyimpan objek Slot asli. Denah di menu 1 memakai objek yang sama.
 
 **"BFS pakai Queue apa?"**
-Pakai `WaitingQueue` buatan kami sendiri (`enqueue`, `dequeue`, `is_empty`), sama dengan Queue antrean kendaraan. Panduan melarang `collections.deque`, jadi tidak dipakai di mana pun. Skenario 18 di tes mengecek tidak ada import `collections`, `queue`, `heapq`, atau `networkx`.
+Pakai `WaitingQueue` buatan kami sendiri (`enqueue`, `dequeue`, `is_empty`), sama dengan Queue antrean kendaraan. Panduan melarang `collections.deque`, jadi tidak dipakai di mana pun. Skenario 14 di tes mengecek tidak ada import `collections`, `queue`, `heapq`, atau `networkx`.
 
 **"Kalau mobil di depan antrean buntu, motor di belakangnya ikut nunggu?"**
 Tidak. Antrean dibuat satu per kategori, jadi mobil yang buntu tidak menahan motor. Pendatang baru juga tidak bisa melompat, karena selama antrean sebuah kategori berisi, slot kategori itu pasti penuh dan pendatang baru ikut antre.
@@ -296,20 +283,13 @@ Tidak. Antrean dibuat satu per kategori, jadi mobil yang buntu tidak menahan mot
 **"Kenapa undo setelah keluar tidak boleh?"**
 Karena tarif sudah dihitung dan transaksi sudah masuk riwayat. Kalau perubahan `MASUK`-nya dibatalkan setelah itu, isi slot dan isi riwayat jadi bertentangan. Makanya Stack kami jaga supaya snapshot `KELUAR` selalu jadi yang paling atas setelah proses keluar selesai.
 
-**"Kalau graph diubah, petunjuk arahnya ikut berubah?"**
-Iya. Arah dihitung dari koordinat di `models/layout.py`, bukan dari teks yang di-hardcode per rute.
-
 **"Data disimpan di mana?"**
 Sementara di memori saja. Belum ada JSON/CSV, sesuai kesepakatan kelompok. Jadi kalau program ditutup, data hilang.
-
-**"Kenapa di tes muncul `>>`, bukan emoji?"**
-Karena konsol pengujian memakai encoding cp1252 yang tidak mendukung emoji. Program otomatis memakai `>>` sebagai cadangan. Di terminal UTF-8, emoji 🚗 tampil normal.
 
 ## 2.5 Tips sebelum presentasi
 
 - Jalankan dengan `uv run python main.py` kalau `python` belum masuk PATH.
-- Kalau emoji tidak tampil, jalankan `chcp 65001` dulu di Command Prompt.
 - Tiap akhir menu ada `Tekan Enter untuk melanjutkan...` — jangan lupa ditekan supaya layar tidak diam.
-- Latih urutan demo sekali sebelum presentasi, terutama transisi menu 9 ke menu 11.
+- Latih urutan demo sekali sebelum presentasi, terutama transisi menu 9 ke menu 8.
 - Kalau waktu mepet, lewati demo antrean dan langsung tunjuk hasil tes saja.
 - Saat menjelaskan bug undo, tunjukkan baris di `register_exit()` bahwa snapshot `KELUAR` di-push setelah `process_waiting_queue()`. Ini poin yang paling sering bikin dosen tertarik.
