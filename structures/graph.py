@@ -10,8 +10,9 @@ Graph dipakai di alur parkir:
 """
 from __future__ import annotations
 
-from collections import deque
 from typing import Optional
+
+from structures.queue import WaitingQueue
 
 
 class ParkingGraph:
@@ -57,19 +58,20 @@ class ParkingGraph:
         if start == goal:
             return [start]
 
-        antre = deque([start])
+        antre = WaitingQueue()  # Queue buatan sendiri; collections.deque dilarang panduan.
+        antre.enqueue(start)
         dikunjungi = {start}
         parent: dict[str, Optional[str]] = {start: None}
 
-        while antre:
-            sekarang = antre.popleft()
+        while not antre.is_empty():
+            sekarang = antre.dequeue()
             for tetangga in self._adj[sekarang]:
                 if tetangga not in dikunjungi:
                     dikunjungi.add(tetangga)
                     parent[tetangga] = sekarang
                     if tetangga == goal:
                         return self._rebuild(parent, goal)
-                    antre.append(tetangga)
+                    antre.enqueue(tetangga)
         return None
 
     def dfs(self, start: str, goal: str) -> Optional[list[str]]:

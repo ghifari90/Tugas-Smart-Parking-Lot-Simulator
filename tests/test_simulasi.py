@@ -5,6 +5,7 @@ Jalankan dari folder mini_project:
 """
 from __future__ import annotations
 
+import ast
 import io
 import sys
 from contextlib import redirect_stdout
@@ -76,16 +77,16 @@ def utama() -> None:
         s2.register_entry(f"M{i:03d}", "MOTOR")  # 8 slot motor penuh
     s2.register_entry("M009", "MOTOR")
     s2.register_entry("M010", "MOTOR")
-    print("  antrean awal:", [plat for plat, _ in s2.waiting.to_list()])
-    assert [plat for plat, _ in s2.waiting.to_list()] == ["M009", "M010"]
+    print("  antrean awal:", [plat for plat, _ in s2.waiting["MOTOR"].to_list()])
+    assert [plat for plat, _ in s2.waiting["MOTOR"].to_list()] == ["M009", "M010"]
 
     jam2.maju(70)  # 1 jam 10 menit -> dibulatkan 2 jam
     keluar1 = s2.register_exit("M001")
     print("  setelah M001 keluar:", keluar1["pesan"])
     print("  lanjutan:", keluar1["lanjutan"][0])
-    print("  antrean sekarang:", [plat for plat, _ in s2.waiting.to_list()])
+    print("  antrean sekarang:", [plat for plat, _ in s2.waiting["MOTOR"].to_list()])
     assert s2.active["M009"].slot_code == "A01"
-    assert [plat for plat, _ in s2.waiting.to_list()] == ["M010"]
+    assert [plat for plat, _ in s2.waiting["MOTOR"].to_list()] == ["M010"]
     assert s2.history.to_list()[0].tarif == 4000
     lulus += 1
 
@@ -283,8 +284,81 @@ def utama() -> None:
     assert "N009" in s9.active
     lulus += 1
 
+    # ---------------------------------------------------------------- 18
+    cetak_judul(18, "Struktur data tidak memakai collections/queue/heapq bawaan")
+    akar = Path(__file__).resolve().parent.parent
+    terlarang = {"collections", "queue", "heapq", "networkx"}
+    for berkas in akar.rglob("*.py"):
+        if "tests" in berkas.parts:
+            continue
+        pohon = ast.parse(berkas.read_text(encoding="utf-8"))
+        for node in ast.walk(pohon):
+            if isinstance(node, ast.ImportFrom):
+                nama = [node.module or ""]
+            elif isinstance(node, ast.Import):
+                nama = [alias.name for alias in node.names]
+            else:
+                continue
+            assert not terlarang & {n.split(".")[0] for n in nama}, (berkas.name, nama)
+    print("  tidak ada import terlarang di", akar.name)
+    lulus += 1
+
+    # ---------------------------------------------------------------- 19
+    cetak_judul(19, "FIFO per kategori: motor tidak diserobot saat mobil di depan buntu")
+    jam9 = JamTetap()
+    s10 = ParkingService(jam9)
+    for i in range(1, 9):
+        s10.register_entry(f"M{i:03d}", "MOTOR")   # 8 slot motor penuh
+    for i in range(1, 8):
+        s10.register_entry(f"C{i:03d}", "MOBIL")   # 7 slot mobil penuh
+    s10.register_entry("C008", "MOBIL")            # antre mobil pertama (buntu)
+    s10.register_entry("M009", "MOTOR")            # antre motor pertama
+    jam9.maju(60)
+    s10.register_exit("M001")                      # slot motor bebas, milik M009
+    baru = s10.register_entry("M010", "MOTOR")     # pendatang baru tidak boleh melompat
+    print("  M009 menempati :", s10.active["M009"].slot_code if "M009" in s10.active else "belum masuk")
+    print("  M010           :", baru["pesan"])
+    assert s10.active["M009"].slot_code == "A01"
+    assert "M010" not in s10.active
+    assert [plat for plat, _ in s10.waiting["MOTOR"].to_list()] == ["M010"]
+    assert [plat for plat, _ in s10.waiting["MOBIL"].to_list()] == ["C008"]
+    lulus += 1
+
+    # ---------------------------------------------------------------- 20
+    cetak_judul(20, "Undo membebaskan slot dan langsung dilayani antrean")
+    s11 = ParkingService(JamTetap())
+    for i in range(1, 9):
+        s11.register_entry(f"M{i:03d}", "MOTOR")   # M008 mengisi slot motor terakhir
+    s11.register_entry("M009", "MOTOR")            # antre
+    diundo = s11.undo_last_change()                # batalkan M008 -> M009 harus langsung masuk
+    print("  undo M008 :", diundo["pesan"])
+    print("  lanjutan  :", diundo["lanjutan"][0])
+    assert diundo["ok"] and "M008" not in s11.active and "M009" in s11.active
+    assert s11.laporan_konsistensi()["konsisten"]
+    lulus += 1
+
+    # ---------------------------------------------------------------- 21
+    cetak_judul(21, "Undo ditolak untuk kendaraan yang masuk dari antrean")
+    ditolak = s11.undo_last_change()               # puncak stack: M009 dari antrean
+    print("  undo M009 :", ditolak["pesan"])
+    assert not ditolak["ok"]
+    assert "M009" in s11.active                    # tidak hilang dari sistem
+    assert s11.laporan_konsistensi()["konsisten"]
+    lulus += 1
+
+    # ---------------------------------------------------------------- 22
+    cetak_judul(22, "Jam sistem mundur saat keluar tidak membuat program crash")
+    jam10 = JamTetap()
+    s12 = ParkingService(jam10)
+    s12.register_entry("B123", "MOTOR")
+    jam10.maju(-5)                                 # jam keluar lebih awal dari jam masuk
+    keluar_mundur = s12.register_exit("B123")
+    print("  keluar:", keluar_mundur["pesan"])
+    assert keluar_mundur["ok"] and "tarif Rp2.000" in keluar_mundur["pesan"]
+    lulus += 1
+
     # ------------------------------------------------------- contoh tampilan
-    cetak_judul(18, "Contoh keluaran denah, tree & jalur zona")
+    cetak_judul(23, "Contoh keluaran denah, tree & jalur zona")
     demo = ParkingService(JamTetap(9, 15))
     demo.register_entry("B123", "MOTOR")
     demo.register_entry("D456", "MOBIL")

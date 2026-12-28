@@ -110,10 +110,10 @@ Plat nomor yang akan keluar: B123
 ## Aturan yang dipakai
 
 - Motor cuma mendapat slot `MOTOR`, mobil cuma slot `MOBIL`. Kalau penuh, masuk antrean.
-- Antrean FIFO. Yang depan belum dapat slot, yang belakang ga boleh nyalip.
+- Antrean FIFO, satu antrean per kategori (motor dan mobil). Yang depan belum dapat slot, yang belakang ga boleh nyalip, dan pendatang baru juga ga boleh melompati antrean. Mobil yang buntu ga nahan motor.
 - Tarif motor Rp2.000/jam, mobil Rp5.000/jam. Durasi dibulatkan ke atas, minimal 1 jam.
 - Plat bebas spasi dan huruf kecil, tapi harus 3–12 karakter A-Z/0-9, ada huruf dan ada angkanya.
-- Undo cuma untuk perubahan `MASUK` terakhir. Kalau sudah keluar dan transaksi tercatat, undo ga boleh.
+- Undo cuma untuk perubahan `MASUK` terakhir. Kalau sudah keluar dan transaksi tercatat, undo ga boleh. Kendaraan yang masuk dari antrean juga ga bisa di-undo (nanti hilang dari sistem). Slot yang bebas karena undo langsung ditawarkan ke antrean.
 - Jumlah slot 15: A01–A05 motor, B01–B05 mobil, C01–C03 motor, C04–C05 mobil.
 
 ## Gunanya graph di sini
@@ -145,7 +145,7 @@ PETA JALUR & ARAH
                       [MASUK]
                      /        \
               KIRI  v          v  KANAN
-                  [A] ------> [B]
+                  [A]         [B]
                     \       /   |
                      v     v    |
                        [C]      |  KIRI

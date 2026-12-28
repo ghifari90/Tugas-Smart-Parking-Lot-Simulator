@@ -4,26 +4,26 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 
-@dataclass
+@dataclass(eq=False)
 class DoublyNode:
     data: Any
     prev: Optional["DoublyNode"] = None
     next: Optional["DoublyNode"] = None
 
 
-@dataclass
+@dataclass(eq=False)
 class StackNode:
     data: Any
     next: Optional["StackNode"] = None
 
 
-@dataclass
+@dataclass(eq=False)
 class QueueNode:
     data: Any
     next: Optional["QueueNode"] = None
 
 
-@dataclass
+@dataclass(eq=False)
 class TreeNode:
     label: str
     children: list["TreeNode"] = field(default_factory=list)

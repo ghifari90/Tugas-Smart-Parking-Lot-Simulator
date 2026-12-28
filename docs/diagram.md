@@ -12,9 +12,9 @@ flowchart TD
     E -->|Ya| G{Ada slot kosong?}
     G -->|Ya| H[Tree cari slot, tempati, isi Dict+Set, push Stack]
     H --> H2[BFS MASUK -> zona, tampilkan jalur masuk]
-    G -->|Tidak| I[Enqueue ke WaitingQueue]
+    G -->|Tidak| I[Enqueue ke WaitingQueue kategori itu]
     C -->|3 Cari plat| J[Ambil dari Dictionary, tampilkan slot + rute keluar]
-    C -->|4/5 Antrean| K[Dequeue FIFO saat slot tersedia]
+    C -->|4/5 Antrean| K[Dequeue FIFO per kategori saat slot tersedia]
     C -->|6 Keluar| L{Ada catatan aktif?}
     L -->|Tidak| M[Tolak]
     L -->|Ya| N[ Tarif, append DLL, bebaskan slot, hapus Dict+Set]
@@ -22,7 +22,9 @@ flowchart TD
     N2 --> O[Proses antrean otomatis]
     C -->|7 Riwayat| P[Navigasi previous/next + info batas]
     C -->|8 Undo| Q{Top stack = MASUK?}
-    Q -->|Ya| R[Pop, bebaskan slot, hapus Dict+Set]
+    Q -->|Ya| Q2{Dari antrean?}
+    Q2 -->|Ya| S
+    Q2 -->|Tidak| R[Pop, bebaskan slot, hapus Dict+Set, proses antrean]
     Q -->|Tidak| S[Tolak undo]
     C -->|9 Jalur| T[BFS vs DFS]
     C -->|10 Laporan| U[Cek konsistensi]
