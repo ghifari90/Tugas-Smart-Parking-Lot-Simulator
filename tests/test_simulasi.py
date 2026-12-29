@@ -302,7 +302,15 @@ def utama() -> None:
     print(laporan_demo.pohon_zona())
     print()
     print(laporan_demo.jalur_zona())
-
+    
+    jam_t = JamTetap()
+    t = ParkingService(jam_t)
+    t.register_entry("T060", "MOTOR")
+    jam_t.maju(60)
+    assert "tarif Rp2.000" in t.register_exit("T060")["pesan"]
+    t.register_entry("T061", "MOTOR")
+    jam_t.maju(61)
+    assert "tarif Rp4.000" in t.register_exit("T061")["pesan"]
     print("\n" + "=" * 58)
     print(f"SEMUA {lulus} SKENARIO LULUS")
     print("=" * 58)
